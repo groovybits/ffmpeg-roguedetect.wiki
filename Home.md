@@ -1,37 +1,33 @@
-**RogueDetect** flags one- and two-frame picture interruptions in FFmpeg. It compares a short sequence of perceptual hashes, tags the first suspect frame and passes every picture through in order. It needs no OpenCV library or NDI SDK.
+By Christi Kennedy
 
-![At six seconds, two test cards interrupt a fractal](https://raw.githubusercontent.com/groovybits/ffmpeg-roguedetect/main/docs/images/RogueSequence.png)
+The `roguedetect` filter adds frame metadata and log entries for short interruptions in a shot. It runs in a patched FFmpeg build. Each event identifies one or two frames to review against the surrounding footage.
 
-## Start here
+![Two frames from an earlier shot interrupt the fractal in delivery.mp4](https://raw.githubusercontent.com/groovybits/ffmpeg-roguedetect/main/docs/images/RogueSequence.png)
 
-1. [Build the patched FFmpeg](Installation) and check that the executable lists the filter.
-2. [Scan a recording](Usage) and read the frame numbers and timestamps.
-3. [Review the pictures](Visual-review) before deciding whether to change the edit.
+## Read the log
 
-## Run a scan
-
-From the project directory after building, replace the input path with your video.
-
-```sh
-./ffmpeg-rogue -hide_banner -nostats -i "input.mp4" -map 0:v:0 -an -vf roguedetect=pair=6 -f null -
-```
-
-In the pictured event, the test cards occupy frames 180 and 181. The outside pictures differ by four bits. The two test cards differ by three bits, so the default exact-pair setting skips them. With the six-bit tolerance, the log contains this line.
+This entry comes from a scan of the generated `delivery.mp4` with `pair=6`.
 
 ```text
 start=180 pts=92160 time=6 length=2 in=24 out=31 return=4
 ```
 
+Frame 180 starts at six seconds. The event spans two frames. Their fingerprints differ by three bits. The changes into and out of the pair measure 24 and 31 bits, and the surrounding frames differ by four bits. The two inserted pictures came from frames 69 and 70 of the master.
+
+## Run a scan
+
+1. [Build the filter](Installation) and confirm that FFmpeg lists its six options.
+2. [Scan a recording](Usage) and compare the event starts in two exports.
+3. [Inspect an event](Visual-review) with its neighboring frames.
+
 ## Reference
 
 | Guide | What it covers |
 |---|---|
-| [Options and tuning](Options-and-tuning) | Set the change threshold, surrounding match and pair tolerance. |
-| [Metadata and reports](Metadata-and-reports) | Export timestamps, Hamming distances and all 64-bit hashes. |
-| [How it works](How-it-works) | Follow the grayscale, DCT and hash calculations. |
-| [Testing](Testing) | Reproduce the fixtures, regression checks and performance measurements. |
-| [Troubleshooting](Troubleshooting) | Investigate missing events, false alarms and build problems. |
+| [Options and tuning](Options-and-tuning) | Return distance, pair tolerance and the two sample timelines |
+| [Metadata and reports](Metadata-and-reports) | Frame indices, timestamps, event lengths and fingerprints |
+| [How it works](How-it-works) | Thumbnail generation, the hash and the decision rules |
+| [Testing](Testing) | Synthetic edits, OpenCV comparisons and benchmark conditions |
+| [Troubleshooting](Troubleshooting) | Missing events, false alarms and timing differences |
 
-**Review every flag.** Intentional flashes can trigger the detector. A faulty frame on a real cut can escape it. Detection leaves the original video intact.
-
-[Repository](https://github.com/groovybits/ffmpeg-roguedetect) · [C source](https://github.com/groovybits/ffmpeg-roguedetect/blob/main/vf_roguedetect.c) · [Integration patch](https://github.com/groovybits/ffmpeg-roguedetect/blob/main/source/roguedetect.patch)
+[Repository](https://github.com/groovybits/ffmpeg-roguedetect/blob/main/README.md) · [Native source](https://github.com/groovybits/ffmpeg-roguedetect/blob/main/vf_roguedetect.c) · [Integration patch](https://github.com/groovybits/ffmpeg-roguedetect/blob/main/source/roguedetect.patch)
