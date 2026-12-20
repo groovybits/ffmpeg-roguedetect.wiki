@@ -1,3 +1,42 @@
+## FFmpeg integration results
+
+The [Linux run](https://github.com/groovybits/ffmpeg-roguedetect/actions/runs/50572531451) tested [RogueDetect 2ef6dbb](https://github.com/groovybits/ffmpeg-roguedetect/commit/2ef6dbb9b07846ef6582d9f36f0845c0321ea46e) against [FFmpeg master 942a84b4](https://github.com/FFmpeg/FFmpeg/commit/942a84b498609c3213513f16b79865c891c4517e). FATE is FFmpeg's automated regression suite. Counts include all tests enabled for each configuration and overlap across builds.
+
+| Configuration | FATE passed | External samples |
+|---|---:|---|
+| Ubuntu 24.04, FFmpeg master | 7,059 / 7,059 | Official FATE corpus |
+| Apple Silicon, FFmpeg master | 3,737 / 3,737 | Local tests only |
+| Apple Silicon, FFmpeg 9.0.1 | 2,846 / 2,846 | Local tests only |
+
+The subsequent Doxygen changes affected comments only. With both Clang and GCC on Apple Silicon, the filter object files matched byte for byte before and after those edits. The documented master patch was rebuilt and passed the focused FATE test again.
+
+### Reproduce the integration checks
+
+Follow the [patch and build instructions](https://github.com/groovybits/ffmpeg-roguedetect#ffmpeg-integration). From the configured, patched FFmpeg tree, run the focused test first. It generates eight pictures locally and checks the hashes, timestamps, two-frame event, single-frame event and end-of-stream behavior.
+
+```sh
+make fate-filter-metadata-roguedetect
+make -j4 fate fate-build fate-hw
+```
+
+For the external tests, use a dedicated sample directory with rsync installed. The [Linux workflow](https://github.com/groovybits/ffmpeg-roguedetect/actions/workflows/ffmpeg-fate.yml) automates this run.
+
+```sh
+make fate-rsync SAMPLES="$PWD/fate-suite"
+make -j4 fate fate-build fate-hw SAMPLES="$PWD/fate-suite"
+```
+
+### Detector-specific regressions
+
+Run these in the RogueDetect repository after building. The first checks that a second detector clears stale results, retains unrelated metadata and ignores unused high bits. The second checks 30,000 frames across 12 option combinations.
+
+```sh
+python3 test_edges.py ./ffmpeg-rogue
+python3 test_sequences.py ./ffmpeg-rogue
+```
+
+The [push-mode test](https://github.com/groovybits/ffmpeg-roguedetect/blob/main/test_push.c) checks 52 combinations of stream length, lookahead and input scheduling. AddressSanitizer and UndefinedBehaviorSanitizer reported no errors in the focused Apple Silicon checks, which included 140 size and layout combinations. These tests check integration and controlled inputs. Intentional flashes can still trigger alerts, and errors at a scene cut may go undetected.
+
 ## Run the checks
 
 Run these commands from the repository root with the patched executable at `./ffmpeg-rogue`. The core checks use Python 3.10 or later and its standard library.
